@@ -1,0 +1,8 @@
+import { Reveal } from "./motion";
+const t = [["Antes perdíamos mensajes de noche y fines de semana. Ahora llegamos cada mañana con citas ya agendadas.", "VC", "Dra. Valeria Campos", "Directora, Clínica NovaSmile"], ["Reducimos las cancelaciones casi a la mitad. Los recordatorios y pagos de reserva hicieron la diferencia.", "RS", "Dr. Renato Salas", "Fundador, Dental House Perú"], ["Mi recepcionista ahora puede enfocarse en los pacientes de la clínica, no en contestar lo mismo 30 veces.", "AC", "Dra. Andrea Cárdenas", "Odontóloga, AC Dental"]];
+export function Testimonials() {
+  return (<section id="clientes" className="px-5 py-28 sm:px-8 lg:px-12 lg:py-36"><Reveal className="mx-auto max-w-7xl"><p className="text-xs font-bold tracking-widest text-brand">CLÍNICAS QUE CRECEN</p>
+    <h2 className="mt-3 text-4xl font-extrabold md:text-6xl">Resultados que se sienten en recepción</h2>
+    <div className="mt-10 grid gap-5 md:grid-cols-3">{t.map(([q, i, n, r]) => <figure key={n} className="rounded-3xl border border-slate-200 bg-white p-9 transition duration-300 hover:-translate-y-1.5 hover:scale-[1.02] hover:shadow-2xl hover:shadow-blue-900/10"><p className="text-amber-400" aria-label="5 estrellas">★★★★★</p><blockquote className="mt-5 text-lg leading-8 text-slate-600">“{q}”</blockquote>
+      <figcaption className="mt-6 flex items-center gap-3 border-t border-slate-100 pt-5"><span className="grid h-10 w-10 place-items-center rounded-full bg-navy text-xs font-bold text-white">{i}</span><span><b className="block text-sm">{n}</b><span className="text-xs text-slate-400">{r}</span></span></figcaption></figure>)}</div></Reveal></section>);
+}
