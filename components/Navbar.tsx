@@ -15,7 +15,7 @@ export function Navbar() {
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
         <Logo />
         <nav className="hidden gap-10 text-[15px] text-slate-500 md:flex">{links.map(([l, h]) => <Link key={l} href={h} className="transition-colors hover:text-navy">{l}</Link>)}</nav>
-        <div className="flex items-center gap-5"><Link href="/demo" className="hidden text-[15px] font-medium text-slate-600 transition-colors hover:text-navy sm:block">Ver demo</Link>
+        <div className="flex items-center gap-5"><Link href="/chat" className="hidden text-[15px] font-medium text-slate-600 transition-colors hover:text-navy sm:block">Probar bot</Link>
           <WhatsAppButton arrow={false} className="!px-3 !py-2 text-xs sm:!px-5 sm:!py-2.5 sm:text-sm" /></div>
       </div></motion.header>);
 }

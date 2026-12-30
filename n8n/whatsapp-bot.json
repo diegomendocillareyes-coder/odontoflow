@@ -1,0 +1,90 @@
+{
+  "name": "OdontoFlow: WhatsApp a bot de citas",
+  "nodes": [
+    {
+      "id": "b1a7c1c0-0001-4000-8000-000000000001",
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "webhookId": "b1a7c1c0-0001-4000-8000-0000000000aa",
+      "parameters": { "updates": ["messages"], "options": { "messageStatusUpdates": [] } }
+    },
+    {
+      "id": "b1a7c1c0-0002-4000-8000-000000000002",
+      "name": "Separar mensajes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0],
+      "parameters": {
+        "jsCode": "// Un aviso de Meta puede traer varios mensajes.\nreturn $input.all().flatMap(({ json }) =>\n  (json.messages ?? [])\n    .filter((m) => m.type !== 'reaction')\n    .map((m) => ({\n      json: {\n        contact: m.from,\n        message_id: m.id,\n        phone_number_id: json.metadata.phone_number_id,\n        text: (m.text?.body ?? '(Envié un audio, imagen u otro archivo que no puedes abrir.)').slice(0, 500),\n      },\n    })),\n);"
+      }
+    },
+    {
+      "id": "b1a7c1c0-0003-4000-8000-000000000003",
+      "name": "Bot de citas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "parameters": {
+        "method": "POST",
+        "url": "https://lfutviwftdwfaqglsgir.supabase.co/functions/v1/bot",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contact: $json.contact, message_id: $json.message_id, text: $json.text }) }}",
+        "options": { "timeout": 120000 }
+      }
+    },
+    {
+      "id": "b1a7c1c0-0004-4000-8000-000000000004",
+      "name": "¿Hay respuesta?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [660, 0],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b1a7c1c0-0004-4000-8000-0000000000bb",
+              "leftValue": "={{ $json.reply }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b1a7c1c0-0005-4000-8000-000000000005",
+      "name": "Responder por WhatsApp",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [880, 0],
+      "webhookId": "b1a7c1c0-0005-4000-8000-0000000000cc",
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "phoneNumberId": "={{ $('Separar mensajes').item.json.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('Separar mensajes').item.json.contact }}",
+        "messageType": "text",
+        "textBody": "={{ $json.reply }}",
+        "additionalFields": {}
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Trigger": { "main": [[{ "node": "Separar mensajes", "type": "main", "index": 0 }]] },
+    "Separar mensajes": { "main": [[{ "node": "Bot de citas", "type": "main", "index": 0 }]] },
+    "Bot de citas": { "main": [[{ "node": "¿Hay respuesta?", "type": "main", "index": 0 }]] },
+    "¿Hay respuesta?": { "main": [[{ "node": "Responder por WhatsApp", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "America/Lima" }
+}
