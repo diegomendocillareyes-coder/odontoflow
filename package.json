@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test tests/bot.test.ts"
+    "test": "node --test tests/bot.test.ts tests/whatsapp.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
