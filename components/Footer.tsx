@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Mail, Linkedin, MessageCircle } from "lucide-react";
 import { Logo } from "./Logo";
 import { WA_URL, EMAIL, LINKEDIN } from "@/lib/site";
@@ -39,7 +40,10 @@ export function Footer() {
       </div>
       <p className="mx-auto mt-10 max-w-7xl border-t border-white/10 pt-6 text-xs">
         © {new Date().getFullYear()} OdontoFlow AI. Todos los derechos
-        reservados.
+        reservados.{" "}
+        <Link href="/privacidad" className="underline hover:text-white">
+          Política de privacidad
+        </Link>
       </p>
     </footer>
   );

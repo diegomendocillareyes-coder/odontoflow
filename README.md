@@ -4,7 +4,7 @@ Recepcionista virtual para clínicas dentales. Un bot con IA responde preguntas 
 
 ```
 Chat web ───────────────┐
-WhatsApp → n8n ─────────┴→ bot (Supabase Edge Function) ⇄ modelo de IA
+WhatsApp (o n8n) ───────┴→ bot (Supabase Edge Function) ⇄ modelo de IA
                                   │
                                   └→ PostgreSQL (Supabase) → panel web
 ```
@@ -55,11 +55,15 @@ Aplica `supabase/migrations` y publica la función `supabase/functions/bot` sin 
 | `LLM_API_KEY` | Clave de Gemini, gratuita en [Google AI Studio](https://aistudio.google.com/apikey) |
 | `LLM_BASE_URL` | Opcional. Otra API compatible con OpenAI, como `https://api.openai.com/v1` |
 | `LLM_MODEL` | Opcional. Por defecto `gemini-3.5-flash-lite` |
-| `BOT_SECRET` | Clave que n8n envía al bot. Sin ella, WhatsApp queda desactivado |
+| `META_APP_SECRET` | WhatsApp: clave secreta de la app de Meta |
+| `WHATSAPP_TOKEN` | WhatsApp: token para enviar mensajes |
+| `BOT_SECRET` | Solo con n8n: clave que n8n envía al bot |
 
 **Panel:** crea el usuario en Supabase (Authentication → Users) y agrega su id a la tabla `staff`.
 
-**WhatsApp:** importa `n8n/whatsapp-bot.json` en n8n y cambia la URL del nodo "Bot de citas" por la de tu proyecto. Asigna las credenciales de WhatsApp y una de tipo Header Auth con nombre `x-bot-secret` y el valor de `BOT_SECRET`. Luego activa el flujo.
+**WhatsApp:** en la app de Meta, usa `https://TU-PROYECTO.supabase.co/functions/v1/bot` como URL de devolución de llamada, `odontoflow` como token de verificación, y suscríbete a `messages`.
+
+**WhatsApp con n8n (alternativa):** importa `n8n/whatsapp-bot.json` en n8n y cambia la URL del nodo "Bot de citas" por la de tu proyecto. Asigna las credenciales de WhatsApp y una de tipo Header Auth con nombre `x-bot-secret` y el valor de `BOT_SECRET`. Luego activa el flujo.
 
 ## Demo
 

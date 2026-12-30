@@ -1,4 +1,7 @@
 import { handleMessage, type Llm, type Rpc } from "./agent.ts";
+import { incoming, sendText, validSignature, verification, type WhatsAppMessage } from "./whatsapp.ts";
+
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 const env = (name: string) => Deno.env.get(name) ?? "";
 const CORS = {
@@ -39,18 +42,48 @@ async function sameSecret(a: string, b: string): Promise<boolean> {
   return x.reduce((diff, byte, i) => diff | (byte ^ y[i]), 0) === 0;
 }
 
+async function answerWhatsApp({ phoneId, ...m }: WhatsAppMessage): Promise<void> {
+  let reply: string | null;
+  try {
+    reply = await handleMessage(rpc, llm, { channel: "whatsapp", ...m });
+  } catch (e) {
+    console.error(e);
+    reply = "No pude responder ahora. Escríbeme de nuevo en un momento, por favor.";
+  }
+  if (reply) await sendText(env("WHATSAPP_TOKEN"), phoneId, m.contact, reply).catch(console.error);
+}
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  const url = new URL(req.url);
+  if (req.method === "GET" && url.searchParams.has("hub.mode")) {
+    // No es un secreto: solo confirma la dirección. Los avisos se validan con su firma.
+    return verification(url, env("WHATSAPP_VERIFY_TOKEN") || "odontoflow");
+  }
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
 
-  const body = await req.json().catch(() => null);
+  const raw = await req.text();
+  const signature = req.headers.get("x-hub-signature-256");
+  if (signature !== null) {
+    if (!(await validSignature(raw, signature, env("META_APP_SECRET")))) return json({ error: "No autorizado" }, 401);
+    // Meta espera una respuesta rápida: se contesta ya y el bot sigue en segundo plano.
+    EdgeRuntime.waitUntil((async () => {
+      for (const m of incoming(JSON.parse(raw))) await answerWhatsApp(m);
+    })());
+    return new Response("ok");
+  }
+
+  let body: any = null;
+  try {
+    body = JSON.parse(raw);
+  } catch { /* Se rechaza abajo. */ }
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   const contact = typeof body?.contact === "string" ? body.contact : "";
   if (!text || text.length > 500) return json({ error: "Escribe un mensaje de hasta 500 caracteres." }, 400);
 
-  // El chat web es público. WhatsApp entra solo por n8n, con la clave compartida.
+  // El chat web es público. n8n entra con la clave compartida.
   const secret = req.headers.get("x-bot-secret");
   if (secret !== null) {
     if (!env("BOT_SECRET") || !(await sameSecret(secret, env("BOT_SECRET")))) return json({ error: "No autorizado" }, 401);
