@@ -1,9 +1,11 @@
 "use client";
 import { motion, useReducedMotion } from "framer-motion";
 import { MessageCircle } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { WA_URL } from "@/lib/site";
 export function WhatsAppFloat() {
   const r = useReducedMotion();
+  if (["/chat", "/panel"].includes(usePathname())) return null; // Taparía el chat y las citas.
   return (
     <motion.a href={WA_URL} target="_blank" rel="noopener noreferrer" aria-label="Solicitar demo por WhatsApp"
       initial={{ opacity: 0, scale: 0.6, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ delay: 1.2, type: "spring", stiffness: 260, damping: 18 }}

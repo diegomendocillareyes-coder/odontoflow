@@ -1,9 +1,20 @@
 # OdontoFlow AI
 
-Landing page profesional para OdontoFlow AI, una solución orientada a clínicas dentales que busca optimizar la atención al paciente mediante automatización, presencia web profesional e integración futura con asistentes inteligentes.
+Recepcionista virtual para clínicas dentales. Un bot con IA responde preguntas y agenda, mueve o cancela citas por chat web y WhatsApp. La clínica ve las citas y las conversaciones en un panel privado.
+
+```
+Chat web ───────────────┐
+WhatsApp → n8n ─────────┴→ bot (Supabase Edge Function) ⇄ modelo de IA
+                                  │
+                                  └→ PostgreSQL (Supabase) → panel web
+```
 
 ## Características
 
+- Bot que consulta horarios reales antes de ofrecerlos (`/chat`).
+- La base de datos impide dos citas a la misma hora, aunque lleguen a la vez.
+- Panel con inicio de sesión: solo el personal registrado ve los datos (`/panel`).
+- Límites diarios de mensajes para controlar el gasto en IA.
 - Diseño moderno y responsive.
 - Interfaz enfocada en conversión de clientes.
 - Integración con WhatsApp.
@@ -16,6 +27,39 @@ Landing page profesional para OdontoFlow AI, una solución orientada a clínicas
 - TypeScript
 - Tailwind CSS
 - React
+- Supabase: PostgreSQL, Auth, RLS y Edge Functions
+- n8n y WhatsApp Business API
+- Modelo de OpenAI con llamadas a herramientas
+
+## Cómo ejecutarlo
+
+Requiere Node.js 22.18 o superior.
+
+```bash
+npm install
+npm test       # bot y base de datos, con un modelo simulado
+npm run dev
+```
+
+`.env.local`:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+NEXT_PUBLIC_SUPABASE_KEY=sb_publishable_...
+```
+
+Aplica `supabase/migrations` y publica la función `supabase/functions/bot` sin verificación de JWT. Sus secretos:
+
+| Secreto | Uso |
+| --- | --- |
+| `LLM_API_KEY` | Clave del modelo de IA |
+| `LLM_BASE_URL` | Opcional. Otra API compatible con OpenAI, como `https://ai-gateway.vercel.sh/v1` |
+| `LLM_MODEL` | Opcional. Por defecto `gpt-6-luna` |
+| `BOT_SECRET` | Clave que n8n envía al bot. Sin ella, WhatsApp queda desactivado |
+
+**Panel:** crea el usuario en Supabase (Authentication → Users) y agrega su id a la tabla `staff`.
+
+**WhatsApp:** importa `n8n/whatsapp-bot.json` en n8n y cambia la URL del nodo "Bot de citas" por la de tu proyecto. Asigna las credenciales de WhatsApp y una de tipo Header Auth con nombre `x-bot-secret` y el valor de `BOT_SECRET`. Luego activa el flujo.
 
 ## Demo
 

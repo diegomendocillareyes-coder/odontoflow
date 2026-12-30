@@ -42,11 +42,11 @@ export function Hero() {
       >
         <WhatsAppButton className="w-full !px-8 !py-4 text-base sm:w-auto" />
         <Link
-          href="/demo"
+          href="/chat"
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-8 py-4 text-base font-semibold transition duration-300 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg sm:w-auto"
         >
           <Play className="h-4 w-4 text-brand" />
-          Ver cómo funciona
+          Probar el bot
         </Link>
       </motion.div>
       <motion.p {...up(0.4)} className="mt-5 text-sm text-slate-400">
