@@ -20,12 +20,12 @@ const rpc: Rpc = async (name, args) => {
   return body ? JSON.parse(body) : null;
 };
 
-// Cualquier API compatible con Chat Completions de OpenAI.
+// Gemini por defecto: tiene plan gratuito. Sirve cualquier API compatible con Chat Completions de OpenAI.
 const llm: Llm = async (messages, tools) => {
-  const res = await fetch(`${env("LLM_BASE_URL") || "https://api.openai.com/v1"}/chat/completions`, {
+  const res = await fetch(`${env("LLM_BASE_URL") || "https://generativelanguage.googleapis.com/v1beta/openai"}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${env("LLM_API_KEY")}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: env("LLM_MODEL") || "gpt-6-luna", messages, tools }),
+    body: JSON.stringify({ model: env("LLM_MODEL") || "gemini-3.5-flash-lite", messages, tools }),
     signal: AbortSignal.timeout(45_000),
   });
   if (!res.ok) throw new Error(`Modelo: ${res.status} ${await res.text()}`);

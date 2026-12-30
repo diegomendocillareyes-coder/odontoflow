@@ -29,7 +29,7 @@ WhatsApp → n8n ─────────┴→ bot (Supabase Edge Function) 
 - React
 - Supabase: PostgreSQL, Auth, RLS y Edge Functions
 - n8n y WhatsApp Business API
-- Modelo de OpenAI con llamadas a herramientas
+- Gemini con llamadas a herramientas, mediante la API compatible con OpenAI
 
 ## Cómo ejecutarlo
 
@@ -52,9 +52,9 @@ Aplica `supabase/migrations` y publica la función `supabase/functions/bot` sin 
 
 | Secreto | Uso |
 | --- | --- |
-| `LLM_API_KEY` | Clave del modelo de IA |
-| `LLM_BASE_URL` | Opcional. Otra API compatible con OpenAI, como `https://ai-gateway.vercel.sh/v1` |
-| `LLM_MODEL` | Opcional. Por defecto `gpt-6-luna` |
+| `LLM_API_KEY` | Clave de Gemini, gratuita en [Google AI Studio](https://aistudio.google.com/apikey) |
+| `LLM_BASE_URL` | Opcional. Otra API compatible con OpenAI, como `https://api.openai.com/v1` |
+| `LLM_MODEL` | Opcional. Por defecto `gemini-3.5-flash-lite` |
 | `BOT_SECRET` | Clave que n8n envía al bot. Sin ella, WhatsApp queda desactivado |
 
 **Panel:** crea el usuario en Supabase (Authentication → Users) y agrega su id a la tabla `staff`.
