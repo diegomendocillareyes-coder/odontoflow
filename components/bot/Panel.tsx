@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { Logo } from "@/components/Logo";
@@ -8,17 +9,17 @@ import { cn } from "@/lib/utils";
 
 const TZ = "America/Lima"; // Sin horario de verano: siempre UTC-5.
 const DAY = 86_400_000;
-const today = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });
-const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);
-const startOf = (day: string) => `${day}T00:00:00-05:00`;
+export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);
+export const startOf = (day: string) => `${day}T00:00:00-05:00`;
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
 const hour = (iso: string) => new Date(iso).toLocaleTimeString("es-PE", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
 const longDay = (day: string) => new Date(startOf(day)).toLocaleDateString("es-PE", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
 
 type Patient = { id: string; name: string | null; channel: string; contact: string };
-type Status = "confirmada" | "atendida" | "cancelada" | "no_asistio";
-type Appointment = { id: string; starts_at: string; ends_at: string; status: Status; services: { name: string }; patients: Patient };
-type Message = { id: number; role: string; content: string; created_at: string };
+export type Status = "confirmada" | "atendida" | "cancelada" | "no_asistio";
+export type Appointment = { id: string; starts_at: string; ends_at: string; status: Status; services: { name: string }; patients: Patient };
+export type Message = { id: number; role: string; content: string; created_at: string };
 
 const STATUS: Record<Status, [string, string]> = {
   confirmada: ["Confirmada", "bg-brand-soft text-brand"],
@@ -29,6 +30,34 @@ const STATUS: Record<Status, [string, string]> = {
 const who = (p: Patient) => p.name ?? "Sin nombre";
 const via = (p: Patient) => (p.channel === "whatsapp" ? `WhatsApp +${p.contact}` : "Chat web");
 const button = "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium hover:border-brand hover:text-brand";
+
+/** De dónde salen los datos: Supabase en el panel real, memoria en la demo. */
+export type Source = {
+  appointments(from: string): Promise<Appointment[]>;
+  setStatus(id: string, status: Status): Promise<void>;
+  messages(patientId: string): Promise<Message[]>;
+};
+
+const live: Source = {
+  async appointments(from) {
+    const { data, error } = await supabase.from("appointments")
+      .select("id, starts_at, ends_at, status, services(name), patients(id, name, channel, contact)")
+      .gte("starts_at", startOf(from)).lt("starts_at", startOf(addDays(from, 7))).order("starts_at")
+      .overrideTypes<Appointment[], { merge: false }>();
+    if (error) throw error;
+    return data;
+  },
+  async setStatus(id, status) {
+    const { error } = await supabase.from("appointments").update({ status }).eq("id", id);
+    if (error) throw error;
+  },
+  async messages(patientId) {
+    const { data, error } = await supabase.from("messages").select("id, role, content, created_at").eq("patient_id", patientId)
+      .order("id", { ascending: false }).limit(100);
+    if (error) throw error;
+    return data.reverse();
+  },
+};
 
 export function Panel() {
   const [session, setSession] = useState<Session | null>();
@@ -56,7 +85,7 @@ export function Panel() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8">
-        {staff ? <Agenda /> : <p>Tu cuenta no tiene acceso al panel. Pide que la agreguen al personal de la clínica.</p>}
+        {staff ? <Agenda source={live} /> : <p>Tu cuenta no tiene acceso al panel. Pide que la agreguen al personal de la clínica.</p>}
       </main>
     </div>
   );
@@ -83,12 +112,13 @@ function Login() {
         <label className="block text-sm font-medium">Contraseña<input name="password" type="password" required autoComplete="current-password" className={input} /></label>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <button disabled={busy} className="w-full rounded-xl bg-brand py-3 font-semibold text-white disabled:opacity-50">{busy ? "Entrando…" : "Entrar"}</button>
+        <Link href="/panel/demo" className="block text-center text-sm font-medium text-brand hover:underline">Ver una demo sin cuenta</Link>
       </form>
     </main>
   );
 }
 
-function Agenda() {
+export function Agenda({ source }: { source: Source }) {
   const [from, setFrom] = useState(today);
   const [items, setItems] = useState<Appointment[]>();
   const [error, setError] = useState("");
@@ -97,15 +127,12 @@ function Agenda() {
   const week = useRef(from);
   week.current = from;
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from("appointments")
-      .select("id, starts_at, ends_at, status, services(name), patients(id, name, channel, contact)")
-      .gte("starts_at", startOf(from)).lt("starts_at", startOf(addDays(from, 7))).order("starts_at")
-      .overrideTypes<Appointment[], { merge: false }>();
+    const data = await source.appointments(from).catch(() => null);
     if (week.current !== from) return; // Llegó tarde: ya se cambió de semana.
-    if (error) return setError("No se pudieron cargar las citas.");
+    if (!data) return setError("No se pudieron cargar las citas.");
     setError("");
     setItems(data);
-  }, [from]);
+  }, [from, source]);
   useEffect(() => {
     load();
     const timer = setInterval(load, 15_000); // Las citas nuevas del bot aparecen solas.
@@ -114,9 +141,9 @@ function Agenda() {
 
   async function change(a: Appointment, status: Status) {
     if (status === "cancelada" && !confirm(`¿Cancelar la cita de ${who(a.patients)}? El bot no le avisará.`)) return;
-    const { error } = await supabase.from("appointments").update({ status }).eq("id", a.id);
+    const ok = await source.setStatus(a.id, status).then(() => true, () => false);
     await load();
-    if (error) setError("No se pudo cambiar la cita.");
+    if (!ok) setError("No se pudo cambiar la cita.");
   }
 
   const days = [...new Set(items?.map((a) => dayOf(a.starts_at)))];
@@ -156,19 +183,17 @@ function Agenda() {
           </ul>
         </section>
       ))}
-      {open && <Conversation patient={open} onClose={() => setOpen(undefined)} />}
+      {open && <Conversation source={source} patient={open} onClose={() => setOpen(undefined)} />}
     </>
   );
 }
 
-function Conversation({ patient, onClose }: { patient: Patient; onClose: () => void }) {
+function Conversation({ source, patient, onClose }: { source: Source; patient: Patient; onClose: () => void }) {
   const [messages, setMessages] = useState<Message[]>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    supabase.from("messages").select("id, role, content, created_at").eq("patient_id", patient.id)
-      .order("id", { ascending: false }).limit(100)
-      .then(({ data, error }) => (error ? setFailed(true) : setMessages(data.reverse())));
-  }, [patient.id]);
+    source.messages(patient.id).then(setMessages, () => setFailed(true));
+  }, [source, patient.id]);
   return (
     <dialog ref={(d) => { if (d && !d.open) d.showModal(); }} onClose={onClose}
       className="m-0 ml-auto h-dvh max-h-none w-full max-w-md bg-slate-50 p-0 backdrop:bg-navy/40">

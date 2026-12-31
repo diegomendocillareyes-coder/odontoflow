@@ -1,6 +1,6 @@
 "use client";
 import { motion, useReducedMotion } from "framer-motion";
-import { Play } from "lucide-react";
+import { CalendarDays, Play } from "lucide-react";
 import Link from "next/link";
 import { WhatsAppButton } from "./WhatsAppButton";
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -47,6 +47,13 @@ export function Hero() {
         >
           <Play className="h-4 w-4 text-brand" />
           Probar el bot
+        </Link>
+        <Link
+          href="/panel/demo"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-8 py-4 text-base font-semibold transition duration-300 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg sm:w-auto"
+        >
+          <CalendarDays className="h-4 w-4 text-brand" />
+          Ver el panel
         </Link>
       </motion.div>
       <motion.p {...up(0.4)} className="mt-5 text-sm text-slate-400">
