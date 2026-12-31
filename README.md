@@ -13,7 +13,7 @@ WhatsApp (o n8n) ───────┴→ bot (Supabase Edge Function) ⇄ mo
 
 - Bot que consulta horarios reales antes de ofrecerlos (`/chat`).
 - La base de datos impide dos citas a la misma hora, aunque lleguen a la vez.
-- Panel con inicio de sesión: solo el personal registrado ve los datos (`/panel`).
+- Panel con inicio de sesión: solo el personal registrado ve los datos (`/panel`). Demo pública con datos ficticios en `/panel/demo`.
 - Límites diarios de mensajes para controlar el gasto en IA.
 - Diseño moderno y responsive.
 - Interfaz enfocada en conversión de clientes.
